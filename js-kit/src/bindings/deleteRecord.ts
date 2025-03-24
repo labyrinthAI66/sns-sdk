@@ -1,45 +1,47 @@
-import { SNS_RECORDS_ID, deleteRecord } from "@bonfida/sns-records";
-import { PublicKey } from "@solana/web3.js";
+import { Address } from "@solana/kit";
 
-import { NAME_PROGRAM_ID } from "../constants";
-import { InvalidParrentError } from "../error";
+import {
+  CENTRAL_STATE_DOMAIN_RECORDS,
+  NAME_PROGRAM_ADDRESS,
+  RECORDS_PROGRAM_ADDRESS,
+  SYSTEM_PROGRAM_ADDRESS,
+} from "../constants/addresses";
+import { getDomainAddress } from "../domain/getDomainAddress";
+import { InvalidParentError } from "../errors";
+import { deleteRecordInstruction } from "../instructions/deleteRecordInstructio copy";
 import { Record, RecordVersion } from "../types/record";
-import { getDomainKeySync } from "../utils/getDomainKeySync";
 
-/**
- * This function deletes a record v2 and returns the rent to the fee payer
- * @param domain The .sol domain name
- * @param record  The record type enum
- * @param owner The owner of the record to delete
- * @param payer The fee payer of the transaction
- * @returns The delete transaction instruction
- */
-export const deleteRecordV2 = (
+export const deleteRecord = async (
   domain: string,
   record: Record,
   owner: Address,
   payer: Address
 ) => {
-  let { pubkey, parent, isSub } = getDomainKeySync(
+  let { address, parentAddress, isSub } = await getDomainAddress(
     `${record}.${domain}`,
     RecordVersion.V2
   );
 
   if (isSub) {
-    parent = getDomainKeySync(domain).pubkey;
+    parentAddress = await getDomainAddress(domain).then(
+      (domainAddress) => domainAddress.address
+    );
   }
 
-  if (!parent) {
-    throw new InvalidParrentError("Parent could not be found");
+  if (!parentAddress) {
+    throw new InvalidParentError("Parent could not be found");
   }
 
-  const ix = deleteRecord(
+  const ix = new deleteRecordInstruction().getInstruction(
+    RECORDS_PROGRAM_ADDRESS,
+    SYSTEM_PROGRAM_ADDRESS,
+    NAME_PROGRAM_ADDRESS,
     payer,
-    parent,
+    address,
+    parentAddress,
     owner,
-    pubkey,
-    NAME_PROGRAM_ID,
-    SNS_RECORDS_ID
+    CENTRAL_STATE_DOMAIN_RECORDS
   );
+
   return ix;
 };

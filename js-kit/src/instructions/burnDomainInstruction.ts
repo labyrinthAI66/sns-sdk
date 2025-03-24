@@ -22,7 +22,7 @@ export class burnDomainInstruction {
     programAddress: Address,
     nameServiceId: Address,
     systemProgram: Address,
-    domain: Address,
+    domainAddress: Address,
     reverse: Address,
     resellingState: Address,
     state: Address,
@@ -42,7 +42,7 @@ export class burnDomainInstruction {
         role: AccountRole.READONLY,
       },
       {
-        address: domain,
+        address: domainAddress,
         role: AccountRole.WRITABLE,
       },
       {
